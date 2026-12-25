@@ -2,8 +2,10 @@
 
 A disk driver for virtio-blk PCI devices (`1af4:1042`, or the transitional
 `1af4:1001`) on AmigaOS 3.x. It uses `pcie.library` for PCI resources, DMA and
-interrupts, and is for Emu68 PCs and similar systems running in QEMU or another
-virtual machine.
+interrupts. Virtio disks exist only in virtual machines: the driver is made for
+[m68k-machine](https://github.com/sidick/m68k-machine) in QEMU, and for other
+AmigaOS systems that run in one and have a `pcie.library`. It is of no use on a
+PiStorm or a real PC.
 
 Every disk is a unit, with RDB boot support, trackdisk/TD64/NSD I/O and
 SCSI-direct commands. Amiga containers in primary MBR (`0x76`) or GPT
@@ -29,6 +31,7 @@ cmake --build build --parallel
 ```
 
 `-DVIRTIOBLK_DEBUG=ON` logs units and boot nodes to Exec's raw serial output.
+Without a serial port behind that, as on Emu68's PC version, such a build hangs.
 Outputs are `build/virtioblk.device` and `build/virtioblk.device.h` for ROM
 embedding. The driver must start before DOS to boot from its disks. Runtime
 requires `pcie.library` 2.0 or later. Use `HDToolBox virtioblk.device` to
@@ -42,7 +45,7 @@ DMA memory, waiting for requests, and mounting.
 ## Testing
 
 Tested with m68k-machine's UEFI board and its `pcie.library`, in QEMU, on x86 (MSI-X
-and INTx) and ARM (INTx). Not tested yet on Emu68, or with another hypervisor.
+and INTx) and ARM (INTx):
 
 - Kickstart 3.2 boots from a virtio disk with the driver in ROM, writes to it, resets
   and boots again.
@@ -51,7 +54,16 @@ and INTx) and ARM (INTx). Not tested yet on Emu68, or with another hypervisor.
 - `BlockTest`, from this repository, on disks with 512 and 4096 byte sectors, a
   read-only one and one with a bad sector. `BlockTest DEVICE UNIT write` overwrites
   1 MB in the middle of the disk.
-- [devsoak](https://github.com/sidick/devsoak) with SCSI tests and no quirks.
+- [devsoak](https://github.com/sidick/devsoak) with SCSI tests and no quirks, on both sector
+  sizes, for a minute each, and ten minutes on x86.
+- A disk that does not answer: the request fails after 30 seconds, the device is started
+  again, and later requests work. After two such failures in a row the disk is given up.
+
+On Emu68's PC version (x86ume `4d5fc1b`) in QEMU, loaded from `DEVS:`, `BlockTest` passes on
+all but the bad sector, which was not tried. devsoak hangs that system within seconds, but
+does so with its `sata.device` as well, so nothing is known there about longer use.
+
+Not tested with another hypervisor.
 
 ## Possible improvements
 

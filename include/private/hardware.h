@@ -88,7 +88,8 @@ struct VirtioDisk {
     BYTE signal;
     BOOL vectors, server, msix;
     volatile BOOL online;
-    BOOL failed;
+    BOOL failed; // For good: every later request is refused.
+    UBYTE breakdowns; // In a row; see commandDisk().
 };
 
 // hardware.c: PCI discovery, feature negotiation and configuration.
@@ -112,4 +113,5 @@ void haltDisk(struct VirtioDisk* disk);
 // transport.c: these belong to the task that called openDisk().
 BOOL openDisk(struct VirtioDisk* disk, BlockExec* exec_base, BlockPci* pci, struct pci_dev* device);
 BOOL closeDisk(struct VirtioDisk* disk);
+void releaseInterrupts(struct VirtioDisk* disk);
 LONG commandDisk(struct VirtioDisk* disk, enum BlockOperation operation, uint64_t block, ULONG count);

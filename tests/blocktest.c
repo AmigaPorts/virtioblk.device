@@ -41,7 +41,11 @@ static LONG transfer(UWORD command, ULONG sector, ULONG length, APTR data)
 {
     uint64_t offset = (uint64_t)sector * sector_bytes;
 
-    // CMD_READ and CMD_WRITE ignore io_Actual, the high half of the others' offset.
+    // CMD_READ and CMD_WRITE have 32-bit offsets, and would reach the wrong place.
+    if (offset >> 32) {
+        command = command == CMD_READ ? TD_READ64 : command == CMD_WRITE ? TD_WRITE64 : command;
+    }
+
     io->io_Command = command;
     io->io_Data = data;
     io->io_Length = length;
@@ -216,6 +220,13 @@ int main(int argc, char** argv)
     sectors = geometry.dg_TotalSectors;
     LONG size[] = {sectors, sector_bytes};
     VPrintf("%ld sectors of %ld bytes\n", size);
+
+    if (sectors == ~0UL || sectors / 4 < AREA / sector_bytes) {
+        PutStr("the disk is too small or too large for this test\n");
+        CloseDevice((struct IORequest*)io);
+        goto done;
+    }
+
     io->io_Command = TD_PROTSTATUS;
     DoIO((struct IORequest*)io);
 

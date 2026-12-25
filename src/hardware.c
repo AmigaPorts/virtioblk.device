@@ -58,22 +58,13 @@ static UBYTE* mapBar(struct VirtioDisk* disk, unsigned bar, ULONG offset, ULONG 
             return NULL;
         }
 
-#ifdef __amigaos4__
-        // The native library already mapped the BAR, including any 64-bit bus address.
+        // The library has mapped the BAR already. ObtainPCIRegion() takes a 32-bit bus address,
+        // and this BAR may be above 4 GB in the PCI address space.
         if (size - 1 > ~0UL - address) {
             return NULL;
         }
 
         disk->bars[bar] = (UBYTE*)address;
-#else
-        ULONG bus = (ULONG)pci_logic_to_physic_addr((APTR)address, disk->device);
-
-        disk->bars[bar] = bus ? ObtainPCIRegion(disk->device, bus, size) : NULL;
-        if (!disk->bars[bar]) {
-            return NULL;
-        }
-#endif
-
         disk->bar_sizes[bar] = size;
     }
 
@@ -310,12 +301,6 @@ void releaseVirtio(struct VirtioDisk* disk)
     disk->common = disk->notify = disk->isr = disk->config = NULL;
 
     for (unsigned i = 0; i < VIRTIO_BAR_COUNT; ++i) {
-#ifndef __amigaos4__
-        if (disk->bars[i]) {
-            ReleasePCIRegion(disk->device, disk->bars[i]);
-        }
-#endif
-
         disk->bars[i] = NULL;
     }
 

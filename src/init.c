@@ -22,6 +22,7 @@ static void coldReboot(struct ExecBase* SysBase asm("a6"))
         struct BlockController* controller = (void*)node;
 
         haltDisk(&controller->disk);
+        releaseInterrupts(&controller->disk);
     }
 
     // Keep the workers stopped until the next reset handler takes over.

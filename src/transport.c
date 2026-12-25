@@ -74,6 +74,23 @@ static BOOL allocateBuffers(struct VirtioDisk* disk)
     return disk->buffer_bus != 0;
 }
 
+// A message interrupt left enabled over a warm reset looks to pcie.library
+// like one that another driver uses, and the next boot would not get any.
+void releaseInterrupts(struct VirtioDisk* disk)
+{
+    struct Library* PCIEBase = disk->pci;
+
+    if (disk->server) {
+        RemIntVectorServer(disk->device, 0, &disk->interrupt);
+        disk->server = FALSE;
+    }
+
+    if (disk->vectors) {
+        FreeIntVectors(disk->device);
+        disk->vectors = FALSE;
+    }
+}
+
 BOOL closeDisk(struct VirtioDisk* disk)
 {
     struct ExecBase* SysBase = disk->exec_base;
@@ -87,15 +104,7 @@ BOOL closeDisk(struct VirtioDisk* disk)
         return FALSE;
     }
 
-    if (disk->server) {
-        RemIntVectorServer(disk->device, 0, &disk->interrupt);
-        disk->server = FALSE;
-    }
-
-    if (disk->vectors) {
-        FreeIntVectors(disk->device);
-        disk->vectors = FALSE;
-    }
+    releaseInterrupts(disk);
 
     if (disk->buffer) {
         ReleaseDMAMemoryForBoard(disk->device, disk->buffer, BLOCK_BUFFER_BYTES);
@@ -239,6 +248,21 @@ fail:
     return FALSE;
 }
 
+static void restartDisk(struct VirtioDisk* disk)
+{
+    struct BlockIdentity before = disk->identity;
+
+    if (!virtioNegotiate(disk) || disk->identity.sectors != before.sectors ||
+        disk->identity.sector_bytes != before.sector_bytes || disk->identity.max_transfer != before.max_transfer ||
+        !startQueue(disk)) {
+        (void)virtioReset(disk);
+        return;
+    }
+
+    disk->failed = FALSE;
+    disk->online = TRUE;
+}
+
 LONG commandDisk(struct VirtioDisk* disk, enum BlockOperation operation, uint64_t block, ULONG count)
 {
     struct ExecBase* SysBase = disk->exec_base;
@@ -294,6 +318,16 @@ LONG commandDisk(struct VirtioDisk* disk, enum BlockOperation operation, uint64_
         if (!virtioReset(disk)) {
             return TDERR_NotSpecified;
         }
+
+        // The device answered the reset, so start it again for the next request. The
+        // one that failed is not repeated: the file system has to know about it.
+        // A device that breaks down twice in a row, or while it is opened, is given up:
+        // reading its partitions would otherwise hold up the boot for minutes.
+        if (++disk->breakdowns < 2 && !disk->error) {
+            restartDisk(disk);
+        }
+    } else {
+        disk->breakdowns = 0;
     }
 
     if (bytes) {

@@ -23,6 +23,9 @@ set(SHARED_SOURCES
     src/memory.c
 )
 
+# Or GCC turns the loops of memset() and memcpy() into calls to themselves.
+set_source_files_properties(src/memory.c PROPERTIES COMPILE_OPTIONS "-fno-tree-loop-distribute-patterns")
+
 # There is no AmigaOS 4 driver yet. Building the shared half keeps one possible.
 if(AMIGAOS4)
     add_library(virtioblk_shared STATIC ${SHARED_SOURCES})
@@ -74,8 +77,6 @@ target_link_options(virtioblk.device PRIVATE -m68020 -nostdlib -nostartfiles -Wa
 target_compile_options(virtioblk.device PRIVATE -O2 -m68040 -fomit-frame-pointer
     -ffreestanding -fno-builtin -fno-common -Wall -Wextra -Werror)
 set_source_files_properties(src/beginio.c PROPERTIES COMPILE_OPTIONS "-fcall-saved-d1;-fcall-saved-a0;-fcall-saved-a1")
-# Or GCC turns the loops of memset() and memcpy() into calls to themselves.
-set_source_files_properties(src/memory.c PROPERTIES COMPILE_OPTIONS "-fno-tree-loop-distribute-patterns")
 
 target_link_libraries(virtioblk.device PRIVATE pcie gcc)
 check_rom(virtioblk.device virtioblk.device)

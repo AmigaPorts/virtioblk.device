@@ -20,6 +20,7 @@ typedef struct ExecBase BlockExec;
 #define BLOCK_PCI PCIEBase
 #define BLOCK_EXEC SysBase
 #define BLOCK_REG(name) asm(name)
-// The rings are not cacheable, and a 68040 or 68060 keeps the order of such accesses.
-#define BLOCK_BARRIER() __asm__ volatile("" : : : "memory")
+// NOP waits for all pending bus cycles on a 68040 and 68060. MEM_NONCACHEABLE is only a wish:
+// a PCI host whose DMA does not see the CPU's caches needs a pcie.library that grants it.
+#define BLOCK_BARRIER() __asm__ volatile("nop" : : : "memory")
 #endif

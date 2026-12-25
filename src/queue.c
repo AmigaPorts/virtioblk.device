@@ -119,7 +119,7 @@ BOOL startQueue(struct VirtioDisk* disk)
 }
 
 // A warm CPU reset leaves PCI hardware running. This runs in the rebooting
-// task: register accesses only, no signals, timer or allocator.
+// task: no signals, timer or allocator. The caller releases the interrupt.
 void haltDisk(struct VirtioDisk* disk)
 {
     if (!disk->common) {
