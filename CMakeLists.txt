@@ -81,6 +81,10 @@ target_link_libraries(virtioblk.device PRIVATE pcie gcc)
 check_rom(virtioblk.device virtioblk.device)
 bin_to_header(virtioblk.device)
 
+add_executable(BlockTest tests/blocktest.c)
+target_compile_options(BlockTest PRIVATE -O2 -m68020 -noixemul -Wall -Wextra -Werror)
+target_link_options(BlockTest PRIVATE -m68020 -noixemul)
+
 add_project_info(
     "virtioblk.device for AmigaOS 3.x"
     "1274906+sidick@users.noreply.github.com (Simon Dick)"

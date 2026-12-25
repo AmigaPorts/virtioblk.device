@@ -54,9 +54,25 @@ jobs:
         retention-days: 2
         archive: false
 
+  # No AmigaOS 4 driver yet: this only keeps the shared half portable.
+  os4-shared:
+    runs-on: ubuntu-latest
+    container:
+      image: amigadev/crosstools:ppc-amigaos
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Build
+      shell: bash
+      run: |
+        git config --global --add safe.directory '*'
+        cmake -B${{runner.workspace}}/build -S$GITHUB_WORKSPACE -DCMAKE_BUILD_TYPE=$BUILD_TYPE
+        cmake --build ${{runner.workspace}}/build -j$(nproc)
+
   deploy:
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, os4-shared]
     if: github.ref_type == 'tag'
     permissions:
       contents: write
