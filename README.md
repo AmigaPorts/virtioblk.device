@@ -54,8 +54,8 @@ and INTx) and ARM (INTx):
 - `BlockTest`, from this repository, on disks with 512 and 4096 byte sectors, a
   read-only one and one with a bad sector. `BlockTest DEVICE UNIT write` overwrites
   1 MB in the middle of the disk.
-- [devsoak](https://github.com/sidick/devsoak) with SCSI tests and no quirks, on both sector
-  sizes, for a minute each, and ten minutes on x86.
+- [devsoak](https://github.com/sidick/devsoak) with SCSI tests and no quirks: up to a minute
+  on both sector sizes, and an earlier build for ten minutes on x86 with 512 byte sectors.
 - A disk that does not answer: the request fails after 30 seconds, the device is started
   again, and later requests work. After two such failures in a row the disk is given up.
 
@@ -75,7 +75,7 @@ Not tested with another hypervisor.
 ## Development
 
 Written with the help of Claude (Anthropic), which adapted the code and ran the
-tests above, under review by the maintainer.
+tests above.
 
 ## License
 
